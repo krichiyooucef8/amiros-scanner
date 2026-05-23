@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amiros Factory Scanner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-gradient); color: var(--text-main); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 15px; }
+        .container { width: 100%; max-width: 450px; background: var(--card-bg); backdrop-filter: blur(12px); border: 1px solid var(--border-color); border-radius: 24px; padding: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center; }
+        .header h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 2px; }
+        .header p { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px; }
+        #reader { width: 100%; background: #0f172a; border-radius: 16px; overflow: hidden; border: 2px dashed var(--border-color); margin-bottom: 20px; }
+        #reader video { border-radius: 12px; object-fit: cover; }
+        #reader button { background: var(--primary) !important; color: white !important; border: none !important; padding: 10px 20px !important; border-radius: 8px !important; font-weight: 600 !important; cursor: pointer !important; margin: 10px 0 !important; }
+        .form-group { position: relative; margin-bottom: 15px; }
+        .form-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        input[type="text"] { width: 100%; padding: 12px 12px 12px 42px; background: rgba(15, 23, 42, 0.6); border: 2px solid var(--border-color); border-radius: 12px; color: #fff; font-size: 1rem; text-align: center; outline: none; }
+        button.btn-submit { width: 100%; padding: 12px; background: var(--primary); border: none; border-radius: 12px; color: white; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .result-card { margin-top: 20px; border-radius: 14px; padding: 15px; background: rgba(15, 23, 42, 0.4); text-align: left; position: relative; overflow: hidden; }
+        .result-card::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 5px; background: var(--text-muted); }
+        .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 12px; background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+        .container.SUCCESS .result-card::before { background: var(--success); }
+        .container.SUCCESS .status-badge { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .container.WRONG .result-card::before { background: var(--danger); }
+        .container.WRONG .status-badge { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .data-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+        .data-row:last-child { border-bottom: none; }
+        .label { color: var(--text-muted); }
+        .value { font-weight: 600; }
+        .upload-section { margin-top: 20px; padding: 15px; background: rgba(15, 23, 42, 0.5); border-radius: 14px; border: 1px dashed var(--border-color); text-align: center; }
+        .upload-btn { background: var(--success); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+        .alert-box { background: rgba(16, 185, 129, 0.2); color: var(--success); padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; display: none; }
+        .footer-credit { margin-top: 25px; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .developer-name { color: var(--primary); font-weight: 600; display: block; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div id="appContainer" class="container WAITING">
+        <div class="header">
+            <h1><i class="fa-solid fa-industry" style="color: var(--primary);"></i> AMIROS INDUSTRY</h1>
+            <p>Standalone App Terminal v4.0</p>
+        </div>
+        <div id="msgBox" class="alert-box"></div>
+        <div id="reader"></div>
+        <div class="form-group">
+            <i class="fa-solid fa-barcode"></i>
+            <input type="text" id="barcodeInput" placeholder="جاري الانتظار أو أدخل الكود..." autocomplete="off">
+        </div>
+        <button onclick="processManualScan()" class="btn-submit">
+            <i class="fa-solid fa-magnifying-glass"></i> فحص يدوي
+        </button>
+        <div class="result-card">
+            <div id="statusBadge" class="status-badge">
+                <i class="fa-solid fa-circle-dot"></i> جاهز للمسح المحلي
+            </div>
+            <div class="data-row"><span class="label">Piece Name:</span><span id="resPiece" class="value">---</span></div>
+            <div class="data-row"><span class="label">Order Ref:</span><span id="resOrder" class="value">---</span></div>
+            <div class="data-row"><span class="label">Scanned Status:</span><span id="resStatus" class="value">0 / 0</span></div>
+            <div class="data-row"><span class="label">Missing Pieces:</span><span id="resMissing" class="value">0</span></div>
+        </div>
+        <div class="upload-section">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+                <i class="fa-solid fa-file-excel" style="color: var(--success);"></i> رفع جدول قطع الطلبيات (CSV)
+            </p>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="file" id="csvFile" accept=".csv" style="font-size: 0.8rem; color: var(--text-muted); width: 100%;">
+                <button onclick="handleCSVUpload()" class="upload-btn">معالجة</button>
+            </div>
+        </div>
+        <div class="footer-credit">
+            <div><i class="fa-solid fa-microchip"></i> Standalone Prototype System</div>
+            <div class="developer-name">Développé par krichi youcef</div>
+        </div>
+    </div>
+    <script>
+        function handleCSVUpload() {
+            const fileInput = document.getElementById('csvFile');
+            if (fileInput.files.length === 0) return;
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                let pieces = [];
+                for(let i = 1; i < lines.length; i++) {
+                    if(!lines[i]) continue;
+                    const cols = lines[i].split(',');
+                    if(cols.length >= 3) {
+                        pieces.push({
+                            barcode: cols[0].trim(),
+                            piece_name: cols[1].trim(),
+                            order_number: cols[2].trim(),
+                            is_scanned: 0
+                        });
+                    }
+                }
+                localStorage.setItem('pieces_db', JSON.stringify(pieces));
+                showMsg(`تم شحن ذاكرة الهاتف بـ ${pieces.length} قطعة بنجاح!`);
+            };
+            reader.readAsText(file);
+        }
+        function checkBarcode(barcode) {
+            let db = JSON.parse(localStorage.getItem('pieces_db')) || [];
+            let itemIndex = db.findIndex(p => p.barcode === barcode);
+            const container = document.getElementById('appContainer');
+            if (itemIndex !== -1) {
+                db[itemIndex].is_scanned = 1;
+                localStorage.setItem('pieces_db', JSON.stringify(db));
+                let currentItem = db[itemIndex];
+                let orderNum = currentItem.order_number;
+                let totalOrder = db.filter(p => p.order_number === orderNum).length;
+                let scannedOrder = db.filter(p => p.order_number === orderNum && p.is_scanned === 1).length;
+                container.className = "container SUCCESS";
+                document.getElementById('statusBadge').innerHTML = '<i class="fa-solid fa-circle-check"></i> تم التحقق محلياً';
+                document.getElementById('resPiece').innerText = currentItem.piece_name;
+                document.getElementById('resOrder').innerText = orderNum;
+                document.getElementById('resStatus').innerText = `${scannedOrder} / ${totalOrder}`;
+                document.getElementById('resMissing').innerText = totalOrder - scannedOrder;
+            } else {
+                container.className = "container WRONG";
+                document.getElementById('statusBadge').innerHTML = '<i class="fa-solid fa-circle-xmark"></i> قطعة غير مدرجة بالذاكرة!';
+                document.getElementById('resPiece').innerText = "---";
+                document.getElementById('resOrder').innerText = "---";
+            }
+        }
+        function processManualScan() {
+            const code = document.getElementById('barcodeInput').value.trim();
+            if(code) checkBarcode(code);
+        }
+        function showMsg(text) {
+            const box = document.getElementById('msgBox');
+            box.innerText = text;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+        let html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", { fps: 15, qrbox: { width: 250, height: 150 }, videoConstraints: { facingMode: "environment" } }
+        );
+        html5QrcodeScanner.render((text) => {
+            document.getElementById('barcodeInput').value = text;
+            checkBarcode(text);
+        }, (err) => {});
+    </script>
+</body>
+</html>
+
